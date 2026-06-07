@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rezervace dronu</title>
+
+<style>
+body { font-family: Arial; margin: 20px; background:#111; color:white; }
+h1 { font-size:20px; }
+
+.calendar { display:grid; grid-template-columns: repeat(7, 1fr); gap:5px; }
+.day {
+  padding:10px;
+  background:#222;
+  border-radius:8px;
+  text-align:center;
+  cursor:pointer;
+}
+.day.busy { background:red; }
+.day.today { border:2px solid yellow; }
+
+#form {
+  margin-top:20px;
+  padding:10px;
+  background:#222;
+  border-radius:10px;
+}
+
+input, select {
+  width:100%;
+  padding:8px;
+  margin:5px 0;
+}
+button {
+  width:100%;
+  padding:10px;
+  background:limegreen;
+  border:none;
+  border-radius:8px;
+  font-weight:bold;
+}
+.res { margin-top:15px; font-size:14px; }
+.small { opacity:0.7; font-size:12px; }
+</style>
+</head>
+
+<body>
+
+<h1>📡 Rezervace dronu</h1>
+<div class="calendar" id="calendar"></div>
+
+<div id="form">
+  <h3>Nová rezervace</h3>
+  <input id="name" placeholder="Jméno">
+
+  <label>Datum</label>
+  <input id="date" type="date">
+
+  <label>Baterka 1 (1–5)</label>
+  <select id="b1">
+    <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+  </select>
+
+  <label>Baterka 2 (1–5)</label>
+  <select id="b2">
+    <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+  </select>
+
+  <label>Baterka 3 (1–5)</label>
+  <select id="b3">
+    <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option>
+  </select>
+
+  <button onclick="save()">Uložit rezervaci</button>
+
+  <div class="res" id="list"></div>
+</div>
+
+<script>
+let data = JSON.parse(localStorage.getItem("drone") || "[]");
+
+function renderCalendar(){
+  const cal = document.getElementById("calendar");
+  cal.innerHTML = "";
+
+  let today = new Date();
+
+  for(let i=0;i<14;i++){
+    let d = new Date();
+    d.setDate(today.getDate()+i);
+
+    let dateStr = d.toISOString().split("T")[0];
+
+    let busy = data.find(x => x.date === dateStr);
+
+    let div = document.createElement("div");
+    div.className = "day" + (busy ? " busy":"") + (i===0?" today":"");
+
+    div.innerHTML = d.getDate();
+
+    div.onclick = () => {
+      document.getElementById("date").value = dateStr;
+    };
+
+    cal.appendChild(div);
+  }
+}
+
+function save(){
+  let obj = {
+    name: document.getElementById("name").value,
+    date: document.getElementById("date").value,
+    batteries: [
+      document.getElementById("b1").value,
+      document.getElementById("b2").value,
+      document.getElementById("b3").value
+    ]
+  };
+
+  data.push(obj);
+  localStorage.setItem("drone", JSON.stringify(data));
+
+  renderCalendar();
+  renderList();
+}
+
+function renderList(){
+  let list = document.getElementById("list");
+  list.innerHTML = "";
+
+  let now = new Date();
+  let limit = new Date();
+  limit.setDate(now.getDate()+2);
+
+  data.forEach(r => {
+    let d = new Date(r.date);
+
+    if(d <= limit && d >= now){
+      list.innerHTML += `
+        <div>📅 ${r.date} - ${r.name}<br>
+        🔋 ${r.batteries.join(" / ")} čárky</div><hr>
+      `;
+    }
+  });
+}
+
+renderCalendar();
+renderList();
+</script>
+
+</body>
+</html>
